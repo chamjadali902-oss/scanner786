@@ -1,5 +1,9 @@
 # Roadmap
 
+## Guest Scanner Access — IN PROGRESS
+- [ ] Allow the full public market scanner to run without an account or database session
+- [ ] Keep account-only saved data and personal alerts gated behind sign-in
+
 ## Market Intelligence Hub — DONE
 - [x] Market Overview page (/overview)
 - [x] Coin Detail Hub (/coin/:symbol)
