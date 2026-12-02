@@ -27,6 +27,11 @@ export function useCommunityStrategies(userId?: string) {
   const { toast } = useToast();
 
   const fetchStrategies = useCallback(async () => {
+    if (!userId) {
+      setStrategies([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     const { data, error } = await supabase
       .from('community_strategies')
@@ -43,7 +48,7 @@ export function useCommunityStrategies(userId?: string) {
       })));
     }
     setLoading(false);
-  }, [toast]);
+  }, [toast, userId]);
 
   const fetchUserLikes = useCallback(async () => {
     if (!userId) return;

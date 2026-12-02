@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { ScanPool, Timeframe, ScanCondition } from '@/types/scanner';
+import { getScannerAccess } from '@/lib/scanner-access';
 import { useScanner } from '@/hooks/useScanner';
 import { useAuth } from '@/hooks/useAuth';
 import { useStrategies } from '@/hooks/useStrategies';
@@ -22,11 +23,10 @@ import { RegimeBanner } from '@/components/scanner/RegimeBanner';
 import { instantiatePlaybook, type Playbook } from '@/lib/playbooks';
 import type { MarketRegime } from '@/lib/market-regime';
 import { Button } from '@/components/ui/button';
-import { Play, RotateCcw, Search, Sparkles, Save, FolderOpen, Star, LogIn, Globe } from 'lucide-react';
+import { Play, RotateCcw, Search, Sparkles, Save, FolderOpen, Star, Globe } from 'lucide-react';
 
 
 const Index = () => {
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [scanPool, setScanPool] = useState<ScanPool>('losers');
   const [timeframe, setTimeframe] = useState<Timeframe>('15m');
@@ -47,6 +47,7 @@ const Index = () => {
 
 
   const { user } = useAuth();
+  const scannerAccess = getScannerAccess(user?.id);
   const { status, results, error, progress, waitTime, scan, clearResults, isScanning } = useScanner();
   const { strategies, loading: strategiesLoading, saveStrategy, updateStrategy, deleteStrategy } = useStrategies(user?.id);
   const { favorites, loading: favoritesLoading, addFavorite, addAllFavorites, removeFavorite, removeAllFavorites, isFavorite, getFavoriteSymbols } = useFavorites(user?.id);
@@ -124,7 +125,7 @@ const Index = () => {
         {/* Left Panel */}
         <div className="lg:col-span-4 space-y-4 sm:space-y-5">
           <div className="p-3 sm:p-5 rounded-xl border border-border bg-card card-glow">
-            <ScanPoolSelector value={scanPool} onChange={setScanPool} disabled={isScanning} hasFavorites={!!user && favorites.length > 0} />
+            <ScanPoolSelector value={scanPool} onChange={setScanPool} disabled={isScanning} hasFavorites={scannerAccess.canUseFavorites && favorites.length > 0} />
           </div>
           <div className="p-3 sm:p-5 rounded-xl border border-border bg-card card-glow">
             <PlaybookPicker
@@ -144,10 +145,10 @@ const Index = () => {
 
           {/* Action Buttons - Desktop */}
           <div className="hidden sm:flex gap-2 flex-wrap">
-            <Button onClick={user ? handleScan : () => navigate('/auth')} disabled={user ? (isScanning || enabledConditionsCount === 0) : false} className="flex-1 h-11 text-sm font-semibold scanner-pulse" size="lg">
-              {!user ? <><LogIn className="w-4 h-4 mr-2" />Login to Scan</> : isScanning ? <><Search className="w-4 h-4 mr-2 animate-pulse" />Scanning...</> : <><Play className="w-4 h-4 mr-2" />Start Scan</>}
+            <Button onClick={handleScan} disabled={!scannerAccess.canRunScan || isScanning || enabledConditionsCount === 0} className="flex-1 h-11 text-sm font-semibold scanner-pulse" size="lg">
+              {isScanning ? <><Search className="w-4 h-4 mr-2 animate-pulse" />Scanning...</> : <><Play className="w-4 h-4 mr-2" />Start Scan</>}
             </Button>
-            {user && (
+            {scannerAccess.canSaveStrategies && (
               <>
                 <Button onClick={() => setShowSaveDialog(true)} disabled={isScanning || conditions.length === 0} variant="outline" size="lg" className="h-11" title="Save Strategy"><Save className="w-4 h-4" /></Button>
                 <Button onClick={() => setShowPublishDialog(true)} disabled={isScanning || conditions.length === 0} variant="outline" size="lg" className="h-11" title="Publish"><Globe className="w-4 h-4" /></Button>
@@ -158,14 +159,14 @@ const Index = () => {
             <Button onClick={handleReset} disabled={isScanning} variant="outline" size="lg" className="h-11"><RotateCcw className="w-4 h-4" /></Button>
           </div>
 
-          {user && showStrategies && (
+          {scannerAccess.canSaveStrategies && showStrategies && (
             <div className="p-3 rounded-xl border border-border bg-card card-glow">
               <h3 className="text-xs font-semibold mb-3 flex items-center gap-2"><FolderOpen className="w-4 h-4 text-primary" />My Strategies</h3>
               <StrategiesList strategies={strategies} loading={strategiesLoading} onLoad={handleLoadStrategy} onUpdate={updateStrategy} onDelete={deleteStrategy} />
             </div>
           )}
 
-          {user && showFavorites && (
+          {scannerAccess.canUseFavorites && showFavorites && (
             <div className="p-3 rounded-xl border border-border bg-card card-glow">
               <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
                 <h3 className="text-xs font-semibold flex items-center gap-2"><Star className="w-4 h-4 text-primary" />My Favorites ({favorites.length})</h3>
@@ -203,7 +204,7 @@ const Index = () => {
             </div>
 
             <div className="flex items-center gap-2">
-              {results.length > 0 && user && (
+              {results.length > 0 && scannerAccess.canUseFavorites && (
                 <Button
                   onClick={() => addAllFavorites(results.map(r => r.symbol))}
                   variant="outline"
@@ -232,7 +233,14 @@ const Index = () => {
           {results.length > 0 && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {results.map((result) => (
-                <ResultCard key={result.symbol} result={result} timeframe={timeframe} isFavorite={isFavorite(result.symbol)} onToggleFavorite={user ? handleToggleFavorite : undefined} />
+                <ResultCard
+                  key={result.symbol}
+                  result={result}
+                  timeframe={timeframe}
+                  isFavorite={isFavorite(result.symbol)}
+                  onToggleFavorite={scannerAccess.canUseFavorites ? handleToggleFavorite : undefined}
+                  canSetPriceAlerts={scannerAccess.canCreatePriceAlerts}
+                />
               ))}
             </div>
           )}
@@ -242,10 +250,10 @@ const Index = () => {
       {/* Mobile Bottom Action Bar */}
       <div className="sm:hidden mobile-action-bar">
         <div className="flex gap-2">
-          <Button onClick={user ? handleScan : () => navigate('/auth')} disabled={user ? (isScanning || enabledConditionsCount === 0) : false} className="flex-1 h-10 text-xs font-semibold scanner-pulse">
-            {!user ? <><LogIn className="w-3.5 h-3.5 mr-1" />Login</> : isScanning ? <><Search className="w-3.5 h-3.5 mr-1 animate-pulse" />Scanning...</> : <><Play className="w-3.5 h-3.5 mr-1" />Scan</>}
+          <Button onClick={handleScan} disabled={!scannerAccess.canRunScan || isScanning || enabledConditionsCount === 0} className="flex-1 h-10 text-xs font-semibold scanner-pulse">
+            {isScanning ? <><Search className="w-3.5 h-3.5 mr-1 animate-pulse" />Scanning...</> : <><Play className="w-3.5 h-3.5 mr-1" />Scan</>}
           </Button>
-          {user && (
+          {scannerAccess.canSaveStrategies && (
             <>
               <Button onClick={() => setShowSaveDialog(true)} disabled={isScanning || conditions.length === 0} variant="outline" className="h-10 w-10 p-0"><Save className="w-3.5 h-3.5" /></Button>
               <Button onClick={() => setShowStrategies(!showStrategies)} variant="outline" className="h-10 w-10 p-0"><FolderOpen className="w-3.5 h-3.5" /></Button>
