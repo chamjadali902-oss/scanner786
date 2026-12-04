@@ -1,8 +1,8 @@
 # Roadmap
 
-## Guest Scanner Access — IN PROGRESS
-- [ ] Allow the full public market scanner to run without an account or database session
-- [ ] Keep account-only saved data and personal alerts gated behind sign-in
+## Guest Scanner Access — DONE
+- [x] Allow the full public market scanner to run without an account or database session
+- [x] Keep account-only saved data and personal alerts gated behind sign-in
 
 ## Market Intelligence Hub — DONE
 - [x] Market Overview page (/overview)
@@ -19,5 +19,5 @@
 - [x] Triggers tab in AlertsPanel (pause/resume/delete/clear hit)
 - [x] vitest rule test for trigger firing; Playwright end-to-end fired
 
-## Optional next
-- [ ] Playwright runtime check of /overview, /heatmap, /news, /coin/BTCUSDT
+## Public market routes — DONE
+- [x] Playwright runtime check of /overview, /heatmap, /news, /coin/BTCUSDT
